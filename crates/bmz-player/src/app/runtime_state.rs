@@ -338,6 +338,7 @@ pub(super) struct SmokeRuntime {
 }
 
 pub(super) struct SkinRuntimeState {
+    pub(super) mix: Option<super::mix_play_skins::MixPlaySkins>,
     /// Scene entry waits are polled between frames; they never block the window thread.
     pub(super) scene_entry_waits: HashSet<SkinKind>,
     pub(super) lua_runtime_mode: bmz_skin::LuaSkinRuntimeMode,

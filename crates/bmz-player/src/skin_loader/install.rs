@@ -860,11 +860,7 @@ pub fn set_decoded_skin_context(
     document_textures: Vec<SkinDocumentTexture>,
     preserve_dynamic_timers: bool,
 ) {
-    let mut context =
-        SkinContext::from_manifest_and_document(default_manifest, document, document_textures);
-    context.set_lua_draw_runtime(lua_runtime.map(|runtime| {
-        Arc::new(LuaSkinDrawRuntimeAdapter::new(runtime)) as Arc<dyn SkinLuaDrawRuntime>
-    }));
+    let context = decoded_skin_context(default_manifest, document, lua_runtime, document_textures);
     match kind {
         SkinKind::Play => {
             renderer.set_play_skin_context(context, preserve_dynamic_timers);
@@ -876,4 +872,17 @@ pub fn set_decoded_skin_context(
         }
         SkinKind::Result => renderer.set_result_skin_context(context),
     }
+}
+
+pub(crate) fn decoded_skin_context(
+    manifest: SkinManifest,
+    document: SkinDocument,
+    lua_runtime: Option<LuaSkinRuntime>,
+    textures: Vec<SkinDocumentTexture>,
+) -> SkinContext {
+    let mut context = SkinContext::from_manifest_and_document(manifest, document, textures);
+    context.set_lua_draw_runtime(lua_runtime.map(|runtime| {
+        Arc::new(LuaSkinDrawRuntimeAdapter::new(runtime)) as Arc<dyn SkinLuaDrawRuntime>
+    }));
+    context
 }

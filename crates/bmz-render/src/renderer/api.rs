@@ -298,6 +298,7 @@ impl Renderer {
             &self.result_skin_context,
         ]
         .into_iter()
+        .chain(self.standby_play_skin_context.iter().map(|(context, _)| context))
         .flat_map(|context| context.texture_ids())
         .collect()
     }
@@ -494,6 +495,24 @@ impl Renderer {
         }
         self.play_skin_context = skin_context;
         self.deferred.forget_sequences();
+    }
+
+    pub fn set_standby_play_skin_context(&mut self, context: Option<SkinContext>) {
+        self.standby_play_skin_context = context.map(|context| (context, Default::default()));
+    }
+
+    pub fn has_standby_play_skin_context(&self) -> bool {
+        self.standby_play_skin_context.is_some()
+    }
+
+    pub fn swap_play_skin_contexts(&mut self) -> bool {
+        let Some((context, timers)) = &mut self.standby_play_skin_context else {
+            return false;
+        };
+        std::mem::swap(&mut self.play_skin_context, context);
+        std::mem::swap(&mut self.play_dynamic_timer_runtime, timers);
+        self.deferred.forget_sequences();
+        true
     }
 
     pub fn set_select_skin_context(&mut self, skin_context: SkinContext) {

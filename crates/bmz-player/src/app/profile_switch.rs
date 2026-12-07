@@ -463,6 +463,8 @@ impl WinitApp {
             self.skin.skin_pipeline.set_pending(kind, false);
         }
         self.skin.last_play_skin_signature = None;
+        self.skin.mix = None;
+        self.renderer.set_standby_play_skin_context(None);
         self.skin.last_result_skin_signature = None;
         self.skin.pending_skin_render_probe = None;
         self.skin.skin_video_sources.clear();

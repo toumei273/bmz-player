@@ -637,6 +637,7 @@ fn prepare_installed_qwilight(
             timing_ms_suppressed: false,
         }],
         visible_long_notes: vec![VisibleLongNote {
+            start_time: Default::default(),
             lane: Lane::Key2,
             mode: bmz_chart::model::LongNoteMode::Ln,
             head_y: 0.2,

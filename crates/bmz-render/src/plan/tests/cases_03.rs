@@ -329,6 +329,7 @@ fn play_skin_document_applies_notes_alpha_to_long_mine_and_processed_fallbacks()
         .skin_offsets
         .set(30, crate::skin_offset::SkinOffsetValue { a: -128, ..Default::default() });
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key1,
         mode: LongNoteMode::Ln,
         head_y: 0.2,
@@ -1517,4 +1518,36 @@ fn empty_select_skin_keeps_overlays_and_exit_indicator() {
         DrawCommand::Text { text, .. } if text == "HOLD ESC TO EXIT")));
     assert!(!plan.commands.iter().any(|command| matches!(command,
         DrawCommand::Text { text, .. } if text == "SELECT")));
+}
+#[test]
+fn mixed_play_draws_fade_on_canvas_and_notice_on_output() {
+    let scene = AppSceneSnapshot::Play(RenderSnapshot {
+        mix_fade_alpha: 0.5,
+        mix_switch_notice: Some(crate::snapshot::MixSwitchNotice {
+            next_mode: KeyMode::K14,
+            seconds: 2,
+            alpha: 1.0,
+        }),
+        ..Default::default()
+    });
+    let plan = DrawPlan::from_scene(&scene);
+    let fade = plan
+        .commands
+        .iter()
+        .position(|command| {
+            matches!(command, DrawCommand::Rect { rect, color }
+            if rect.width == 1.0 && rect.height == 1.0
+                && *color == Color::rgba(0.0, 0.0, 0.0, 0.5))
+        })
+        .unwrap();
+    let notice = plan
+        .commands
+        .iter()
+        .position(|command| {
+            matches!(command, DrawCommand::Text { origin, text, style, .. }
+            if text == "NEXT 14K  /  2s" && style.layer == TextLayer::Overlay
+                && ((origin.x + style.max_width / 2.0) - 0.5).abs() < 0.001)
+        })
+        .unwrap();
+    assert!(fade < notice);
 }

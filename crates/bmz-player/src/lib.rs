@@ -48,6 +48,7 @@ pub mod ir_cmd;
 mod latency_environment;
 pub mod ln_policy;
 pub mod logging;
+mod mix_schedule;
 pub mod obs;
 pub mod paths;
 mod play_presentation;

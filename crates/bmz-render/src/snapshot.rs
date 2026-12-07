@@ -298,6 +298,13 @@ pub enum CourseStageMarker {
     Final,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MixSwitchNotice {
+    pub next_mode: KeyMode,
+    pub seconds: u8,
+    pub alpha: f32,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OverlaySnapshot {
     /// 左上に表示する通知またはバックグラウンド処理の進捗。
@@ -369,6 +376,10 @@ pub struct PlayNoteGraphs {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RenderSnapshot {
+    /// Opacity of the mixed-play fade over the skin canvas.
+    pub mix_fade_alpha: f32,
+    /// Output overlay announcing the next mixed-play layout.
+    pub mix_switch_notice: Option<MixSwitchNotice>,
     /// Actual output PCM, 32 logarithmic frequency bands normalized to 0..1.
     pub audio_spectrum: [f32; 32],
     /// Physical output dimensions injected by Renderer before skin evaluation.
@@ -734,6 +745,7 @@ pub struct VisibleMine {
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisibleFreeZone {
     pub lane: Lane,
+    pub start_time: TimeUs,
     pub head_y: f32,
     pub tail_y: f32,
     pub alpha: f32,
@@ -766,6 +778,7 @@ impl LongBodyState {
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisibleLongNote {
     pub lane: Lane,
+    pub start_time: TimeUs,
     pub mode: LongNoteMode,
     pub head_y: f32,
     pub tail_y: f32,

@@ -192,6 +192,7 @@ pub fn sample_play_scene() -> AppSceneSnapshot {
     });
     // ホールド中のロングノート（Key4）と上空に伸びるロングノート（Key6）
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key4,
         mode: LongNoteMode::Ln,
         head_y: 0.0,
@@ -200,6 +201,7 @@ pub fn sample_play_scene() -> AppSceneSnapshot {
         body_state: LongBodyState::Processing,
     });
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key6,
         mode: LongNoteMode::Hcn,
         head_y: 0.3,

@@ -336,6 +336,7 @@ fn populate_visible_long_notes(
         };
         snapshot.visible_free_zones.push(bmz_render::snapshot::VisibleFreeZone {
             lane: session.output_lane(zone.lane),
+            start_time: zone.start_time,
             head_y: head.clamp(0.0, 1.0),
             tail_y: tail.clamp(0.0, 1.0),
             alpha,
@@ -377,6 +378,7 @@ fn populate_visible_long_notes(
         }
         snapshot.visible_long_notes.push(VisibleLongNote {
             lane: session.output_lane(long.lane),
+            start_time: long.start_time,
             mode,
             head_y: head.clamp(0.0, 1.0),
             tail_y: tail.clamp(0.0, 1.0),

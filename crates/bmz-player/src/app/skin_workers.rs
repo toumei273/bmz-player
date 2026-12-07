@@ -60,6 +60,7 @@ pub(super) struct SkinDecodeRequest {
     resolved_path: Option<PathBuf>,
     access_error: Option<String>,
     installed_font_cache: HashMap<String, SkinFontCacheKey>,
+    font_namespace: Option<&'static str>,
     /// Resolved on the worker and merged into `runtime_state.lr2_continue_assets`.
     lr2_continue_fallback: Option<Lr2ContinueFallback>,
     play_chart_state: Option<PlaySkinChartState>,
@@ -86,6 +87,7 @@ impl SkinDecodeRequest {
             resolved_path: None,
             access_error: None,
             installed_font_cache: HashMap::new(),
+            font_namespace: None,
             lr2_continue_fallback: None,
             play_chart_state: None,
         }
@@ -119,6 +121,11 @@ impl SkinDecodeRequest {
 
     pub(super) fn with_play_chart_state(mut self, state: Option<PlaySkinChartState>) -> Self {
         self.play_chart_state = state;
+        self
+    }
+
+    pub(super) fn with_font_namespace(mut self, namespace: Option<&'static str>) -> Self {
+        self.font_namespace = namespace;
         self
     }
 
@@ -166,6 +173,7 @@ pub(super) fn spawn_skin_decode(pipeline: &SkinPipelineRuntime, mut request: Ski
                     installed_font_cache,
                     lr2_continue_fallback,
                     play_chart_state,
+                    font_namespace,
                 } = request;
                 if !control.current(kind, generation) {
                     continue;
@@ -254,6 +262,7 @@ pub(super) fn spawn_skin_decode(pipeline: &SkinPipelineRuntime, mut request: Ski
                             font_cache: Some(font_cache.clone()),
                             installed_fonts: Some(installed_font_cache),
                         },
+                        font_namespace,
                         &|| !control.current(kind, generation),
                     )
                 })();

@@ -566,6 +566,12 @@ impl WinitApp {
             );
             return false;
         }
+        let is_mix_alternate = kind == SkinKind::Play
+            && self
+                .skin
+                .mix
+                .as_ref()
+                .is_some_and(|mix| mix.alternate_generation == Some(generation));
         self.skin
             .skin_pipeline
             .record_load_result(&path, uploaded.as_ref().err().map(|error| format!("{error:#}")));
@@ -584,6 +590,14 @@ impl WinitApp {
                 if kind == SkinKind::Select {
                     // The skin shown stays; a later install must restart the scene.
                     self.take_lr2_skin_settings_reload();
+                }
+                if kind == SkinKind::Play && !is_mix_alternate {
+                    if self.skin.mix.is_some() {
+                        tracing::error!(path = %path.display(), "initial mixed play skin failed to preload");
+                    }
+                    self.skin.mix = None;
+                } else if is_mix_alternate {
+                    tracing::error!(path = %path.display(), "standby mixed play skin failed to preload");
                 }
                 return false;
             }
@@ -614,9 +628,14 @@ impl WinitApp {
         if kind == SkinKind::Play
             && let Some((key_mode, session_mode, ..)) = &self.skin.last_play_skin_signature
         {
+            let mode = if is_mix_alternate {
+                self.skin.mix.as_ref().and_then(|mix| mix.alternate_mode()).unwrap_or(*key_mode)
+            } else {
+                *key_mode
+            };
             let selection = play_skin_selection_for_session(
                 &self.boot.profile_config.skin,
-                *key_mode,
+                mode,
                 *session_mode,
             );
             let values = qwilight_offset_values_from_config(selection.offsets, &document);
@@ -624,7 +643,7 @@ impl WinitApp {
         }
         let result_refresh = kind == SkinKind::Result
             && self.skin.skin_pipeline.result_refresh_generation == Some(generation);
-        if matches!(kind, SkinKind::Play | SkinKind::Result) {
+        if matches!(kind, SkinKind::Play | SkinKind::Result) && !is_mix_alternate {
             let assets = lr2_resolved_assets(&document, &prepared, &fonts);
             if kind == SkinKind::Play {
                 self.skin.skin_pipeline.lr2_assets.play = assets.into();
@@ -633,7 +652,9 @@ impl WinitApp {
                 self.skin.skin_pipeline.lr2_assets.result = assets.into();
             }
         }
-        self.skin.skin_pipeline.record_screen_dependencies(kind, load_dependencies.clone());
+        if !is_mix_alternate {
+            self.skin.skin_pipeline.record_screen_dependencies(kind, load_dependencies.clone());
+        }
         if kind == SkinKind::Result {
             self.skin
                 .skin_pipeline
@@ -657,7 +678,7 @@ impl WinitApp {
                     audio_assets,
                 )
             });
-        } else if kind != SkinKind::Result {
+        } else if kind != SkinKind::Result && !is_mix_alternate {
             self.audio
                 .skin_lua_audio
                 .reset(super::skin_lua_effects::skin_runtime_scene_for_kind(kind));
@@ -761,7 +782,11 @@ impl WinitApp {
             }
             document_textures.push(SkinDocumentTexture { source_id, texture, source_size: size });
         }
-        if video_sources.is_empty() {
+        if is_mix_alternate {
+            if let Some(mix) = self.skin.mix.as_mut() {
+                mix.standby_videos = video_sources;
+            }
+        } else if video_sources.is_empty() {
             self.skin.skin_video_sources.remove(&kind);
         } else {
             self.skin.skin_video_sources.insert(kind, video_sources);
@@ -772,15 +797,29 @@ impl WinitApp {
         if kind == SkinKind::Select {
             self.select.slider_drag = SkinSliderDrag::Idle;
         }
-        set_decoded_skin_context(
-            &mut self.renderer,
-            kind,
-            manifest,
-            document,
-            lua_runtime,
-            document_textures,
-            preserve_dynamic_timers,
-        );
+        if is_mix_alternate {
+            let context = crate::skin_loader::decoded_skin_context(
+                manifest,
+                document,
+                lua_runtime,
+                document_textures,
+            );
+            self.renderer.set_standby_play_skin_context(Some(context));
+            tracing::info!(path = %path.display(), "standby mixed play skin preloaded");
+        } else {
+            set_decoded_skin_context(
+                &mut self.renderer,
+                kind,
+                manifest,
+                document,
+                lua_runtime,
+                document_textures,
+                preserve_dynamic_timers,
+            );
+            if kind == SkinKind::Play {
+                self.preload_alternate_mix_skin(generation);
+            }
+        }
         if kind == SkinKind::Select {
             self.sync_detail_menu_order();
             if let Some(reason) = detail_menu_warning {

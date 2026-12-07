@@ -165,6 +165,12 @@ pub(super) fn plan_play(
         };
         push_play_fadeout_overlay(&mut commands, elapsed_ms, duration_ms);
     }
+    if snapshot.mix_fade_alpha > 0.0 {
+        commands.push(DrawCommand::Rect {
+            rect: Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
+            color: Color::rgba(0.0, 0.0, 0.0, snapshot.mix_fade_alpha),
+        });
+    }
     DrawPlan { clear: Color::rgb(0.0, 0.0, 0.0), commands }
 }
 

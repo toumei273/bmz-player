@@ -362,6 +362,7 @@ fn destination_clip_wraps_the_whole_playfield_and_preserves_line_child_bypass() 
         damage: 1.0,
     });
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key1,
         mode: LongNoteMode::Ln,
         head_y: 0.2,

@@ -437,13 +437,12 @@ fn build_rule_session(
     };
     let input_system = InputSystem {
         backend: input_backend,
-        translator: Box::new(DefaultInputTranslator {
-            binding: lane_binding_for_chart_with_slots(
-                &profile.input,
-                play_config_key_mode,
-                options.gamepad_slots,
-            ),
-        }),
+        translator: mix_input::translator(
+            profile,
+            play_config_key_mode,
+            options.gamepad_slots,
+            chart.metadata.start_note_margin,
+        ),
         bounce_filter: InputBounceFilter::new(input_bounce_config_from_profile(&profile.input)),
     };
 

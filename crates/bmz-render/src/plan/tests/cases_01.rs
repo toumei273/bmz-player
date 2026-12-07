@@ -105,6 +105,7 @@ fn lr2_judgetimer_limits_bomb_judgements() {
 fn play_plan_renders_long_note_body() {
     let mut snapshot = RenderSnapshot::default();
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key4,
         mode: bmz_chart::model::LongNoteMode::Ln,
         head_y: 0.1,
@@ -131,6 +132,7 @@ fn play_plan_renders_long_note_body() {
 fn play_plan_colors_long_note_body_by_mode() {
     let mut snapshot = RenderSnapshot::default();
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key4,
         mode: LongNoteMode::Cn,
         head_y: 0.1,
@@ -139,6 +141,7 @@ fn play_plan_colors_long_note_body_by_mode() {
         body_state: LongBodyState::Inactive,
     });
     snapshot.visible_long_notes.push(VisibleLongNote {
+        start_time: Default::default(),
         lane: Lane::Key6,
         mode: LongNoteMode::Hcn,
         head_y: 0.1,

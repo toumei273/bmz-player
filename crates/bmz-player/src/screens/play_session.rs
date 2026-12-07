@@ -522,6 +522,7 @@ mod arrange_pipeline;
 #[path = "play_session/arrange/rng.rs"]
 mod arrange_rng;
 mod build;
+mod mix_input;
 mod preload;
 #[path = "play_session/seven_to_eight.rs"]
 mod seven_to_eight;

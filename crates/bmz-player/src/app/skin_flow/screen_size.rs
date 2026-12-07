@@ -13,6 +13,7 @@ impl WinitApp {
             // Pending results expose their actual dependencies when they arrive.
             // Keep profile-change requests separate from the installed old profile.
             if self.skin.skin_pipeline.is_pending(kind)
+                || (kind == SkinKind::Play && self.skin.mix.is_some())
                 || (kind == SkinKind::Select && self.jobs.profile_change.is_some())
             {
                 continue;
@@ -44,6 +45,15 @@ impl WinitApp {
             request.pinned_sources.clone_from(&pipeline.result_source_selections);
         }
         let generation = request.generation;
+        if kind == SkinKind::Play
+            && let Some(mix) = &mut self.skin.mix
+        {
+            if mix.initial_generation == old_generation {
+                mix.initial_generation = generation;
+            } else if mix.alternate_generation == Some(old_generation) {
+                mix.alternate_generation = Some(generation);
+            }
+        }
         spawn_skin_decode(pipeline, request.reuse_installed_fonts(pipeline));
         pipeline.set_pending(kind, true);
         if let Some(signature) = self.skin.last_play_skin_signature.as_mut()

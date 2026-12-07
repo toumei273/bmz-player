@@ -3,6 +3,7 @@ pub struct Renderer {
     pub(super) last_scene: Option<AppSceneSnapshot>,
     pub(super) last_plan: Option<DrawPlan>,
     pub(super) play_skin_context: SkinContext,
+    pub(super) standby_play_skin_context: Option<(SkinContext, DynamicTimerRuntime)>,
     pub(super) select_skin_context: SkinContext,
     pub(super) decide_skin_context: SkinContext,
     pub(super) result_skin_context: SkinContext,

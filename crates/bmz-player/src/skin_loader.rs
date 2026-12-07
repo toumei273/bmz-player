@@ -295,6 +295,7 @@ pub type SharedSkinGpuTextureCache = Arc<Mutex<SkinGpuTextureCache>>;
 mod cache;
 mod decode;
 mod install;
+pub(crate) use install::decoded_skin_context;
 mod path;
 
 pub use cache::{

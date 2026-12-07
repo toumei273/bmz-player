@@ -1595,3 +1595,51 @@ fn skin_font_fallbacks_decode_from_json_and_lua_skins() {
         assert_eq!(decoded.fonts.len(), 3, "{skin}");
     }
 }
+
+#[test]
+fn standby_play_skin_keeps_document_fonts_and_installed_cache_separate() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../bmz-render/testdata/fonts");
+    let root = unique_test_dir("bmz-standby-play-font");
+    fs::create_dir_all(&root).unwrap();
+    for font in ["bmz-test-latin.ttf", "bmz-test-symbols.ttf"] {
+        fs::copy(fixtures.join(font), root.join(font)).unwrap();
+    }
+    let entry = root.join("skin.json");
+    fs::write(
+        &entry,
+        r#"{ "type": 0, "font": [
+            {"id":"0","path":"bmz-test-latin.ttf","fallback":["bmz-test-symbols.ttf"]}
+        ], "text":[{"id":"title","font":"0","size":16,"ref":10}] }"#,
+    )
+    .unwrap();
+    let primary = decode_with_shared_fonts(&entry, SkinKind::Play, &BTreeMap::new()).unwrap();
+    let installed_fonts = primary
+        .fonts
+        .iter()
+        .map(|font| (font.stored_id.clone(), font.cache_key.clone().unwrap()))
+        .collect();
+    let standby = decode_beatoraja_skin_request_cancellable(
+        BeatorajaSkinDecodeRequest {
+            pinned_sources: None,
+            skin_path: &entry,
+            kind: SkinKind::Play,
+            options: &BTreeMap::new(),
+            files: &BTreeMap::new(),
+            runtime_state: &LuaLoadRuntimeState::default(),
+            document_cache: None,
+            source_cache: None,
+            texture_cache: None,
+            font_cache: None,
+            installed_fonts: Some(installed_fonts),
+            library_roots: &[root.to_path_buf()],
+        },
+        Some("play-alternate"),
+        &|| false,
+    )
+    .unwrap();
+    assert_eq!(primary.document.text[0].font, "play:0");
+    assert_eq!(standby.document.text[0].font, "play-alternate:0");
+    let main = standby.fonts.iter().find(|font| font.stored_id == "play-alternate:0").unwrap();
+    assert_eq!(main.fallbacks, ["play-alternate:0#fallback0"]);
+    assert!(standby.fonts.iter().all(|font| font.data.is_some()));
+}

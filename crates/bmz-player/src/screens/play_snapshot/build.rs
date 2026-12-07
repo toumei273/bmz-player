@@ -267,6 +267,8 @@ pub(crate) fn build_render_state_with_target_and_bga_frames_cached(
         }
     });
     let mut snapshot = RenderSnapshot {
+        mix_fade_alpha: 0.0,
+        mix_switch_notice: None,
         audio_spectrum: [0.0; 32],
         stagefile_override: None,
         screen_size: [0, 0],

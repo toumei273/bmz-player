@@ -290,6 +290,11 @@ impl DrawPlan {
             push_exit_hold_indicator(&mut plan.commands, snapshot.exit_hold.progress());
             message_top = 0.088;
         }
+        if let AppSceneSnapshot::Play(snapshot) = scene
+            && let Some(notice) = snapshot.mix_switch_notice
+        {
+            push_mix_switch_notice(&mut plan.commands, notice);
+        }
         let message = match scene {
             AppSceneSnapshot::Play(snapshot) => {
                 // A Lua callback that read #TEXT this frame counts as handling it.
@@ -397,6 +402,43 @@ fn push_output_text(
             style,
         });
     }
+}
+
+fn push_mix_switch_notice(
+    commands: &mut Vec<DrawCommand>,
+    notice: crate::snapshot::MixSwitchNotice,
+) {
+    let mode = match notice.next_mode {
+        KeyMode::K7 => "7K",
+        KeyMode::K14 => "14K",
+        _ => return,
+    };
+    let alpha = notice.alpha.clamp(0.0, 1.0);
+    if alpha <= 0.0 {
+        return;
+    }
+    let panel = Rect { x: 0.40, y: 0.020 + 0.006 * alpha, width: 0.20, height: 0.060 };
+    commands.push(DrawCommand::OverlayRect {
+        rect: panel,
+        color: Color::rgba(0.025, 0.037, 0.055, 0.94 * alpha),
+        radius: 9.0 / 1080.0,
+    });
+    push_output_text(
+        commands,
+        format!("NEXT {mode}  /  {}s", notice.seconds),
+        Point { x: panel.x, y: panel.y + 0.009 },
+        TextStyle {
+            size: 40.0 / 1080.0,
+            color: Color::rgba(1.0, 1.0, 1.0, alpha),
+            layer: TextLayer::Overlay,
+            align: TextAlign::Center,
+            max_width: panel.width,
+            overflow: TextOverflow::ShrinkUniform,
+            wrapping: false,
+            outline: None,
+            ..SYSTEM_MESSAGE_TEXT
+        },
+    );
 }
 
 fn push_exit_hold_indicator(commands: &mut Vec<DrawCommand>, progress: f32) {

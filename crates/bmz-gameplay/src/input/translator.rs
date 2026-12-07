@@ -61,7 +61,8 @@ fn device_kind_for_control(control: &PhysicalControl) -> InputDeviceKind {
     }
 }
 
-fn estimate_audio_time(timestamp: &DeviceTimestamp, ctx: &InputTimingContext<'_>) -> TimeUs {
+/// Event timestamp in chart time, including the player's input offset.
+pub fn estimate_audio_time(timestamp: &DeviceTimestamp, ctx: &InputTimingContext<'_>) -> TimeUs {
     let base = match (*timestamp, ctx.timestamp_anchor) {
         (DeviceTimestamp::MonotonicNs(event_ns), Some(anchor)) => {
             let wall_delta_us = if event_ns >= anchor.monotonic_ns {

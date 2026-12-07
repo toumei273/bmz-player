@@ -20,6 +20,8 @@ impl WinitApp {
             self.sync_detail_menu_order();
             self.renderer.set_decide_skin_context(SkinContext::default());
             self.renderer.set_play_skin_context(SkinContext::default(), false);
+            self.renderer.set_standby_play_skin_context(None);
+            self.skin.mix = None;
             self.renderer.set_result_skin_context(SkinContext::default());
             request = SkinReloadRequest {
                 select: true,
@@ -361,8 +363,55 @@ impl WinitApp {
         &mut self,
         key_mode: KeyMode,
         session_mode: SessionMode,
-        mut runtime_state: bmz_skin::LuaLoadRuntimeState,
+        runtime_state: bmz_skin::LuaLoadRuntimeState,
     ) {
+        let mix =
+            (key_mode == KeyMode::K14).then(crate::mix_schedule::MixSchedule::from_env).flatten();
+        let key_mode = mix.as_ref().map_or(key_mode, |schedule| schedule.initial_mode());
+        let runtime_state = if mix.is_some() {
+            super::mix_play_skins::mix_lua_load_state(key_mode, runtime_state)
+        } else {
+            runtime_state
+        };
+        let runtime_state = self.play_skin_load_state(key_mode, session_mode, runtime_state);
+        let selection =
+            play_skin_selection_for_session(&self.boot.profile_config.skin, key_mode, session_mode);
+        let signature = play_skin_signature(
+            key_mode,
+            session_mode,
+            selection.path.trim(),
+            selection.options,
+            selection.files,
+            &runtime_state,
+            self.play.play_preload_generation,
+        );
+        if self.skin.last_play_skin_signature.as_ref() == Some(&signature) {
+            tracing::debug!(?key_mode, "play skin reuse (signature unchanged)");
+            return;
+        }
+        self.skin.last_play_skin_signature = Some(signature);
+        self.renderer.set_standby_play_skin_context(None);
+        self.skin.mix = None;
+        if let Some(generation) =
+            self.queue_play_skin_decode(key_mode, session_mode, runtime_state.clone(), None)
+            && let Some(schedule) = mix
+        {
+            self.skin.mix = Some(super::mix_play_skins::MixPlaySkins::new(
+                schedule,
+                generation,
+                session_mode,
+                runtime_state,
+                &self.boot.profile_config.skin,
+            ));
+        }
+    }
+
+    pub(super) fn play_skin_load_state(
+        &self,
+        key_mode: KeyMode,
+        session_mode: SessionMode,
+        mut runtime_state: bmz_skin::LuaLoadRuntimeState,
+    ) -> bmz_skin::LuaLoadRuntimeState {
         runtime_state.runtime_mode = self.skin.lua_runtime_mode;
         runtime_state.screen_size = self.renderer.render_target_size();
         let selection =
@@ -370,22 +419,19 @@ impl WinitApp {
         runtime_state.offset_values.clear();
         runtime_state.offset_id_values.clear();
         apply_skin_offsets_to_lua_runtime_state(&mut runtime_state, selection.offsets);
-        let trimmed = selection.path.trim();
-        let signature = play_skin_signature(
-            key_mode,
-            session_mode,
-            trimmed,
-            selection.options,
-            selection.files,
-            &runtime_state,
-            self.play.play_preload_generation,
-        );
+        runtime_state
+    }
 
-        if self.skin.last_play_skin_signature.as_ref() == Some(&signature) {
-            tracing::debug!(?key_mode, "play skin reuse (signature unchanged)");
-            return;
-        }
-        self.skin.last_play_skin_signature = Some(signature);
+    pub(super) fn queue_play_skin_decode(
+        &mut self,
+        key_mode: KeyMode,
+        session_mode: SessionMode,
+        runtime_state: bmz_skin::LuaLoadRuntimeState,
+        font_namespace: Option<&'static str>,
+    ) -> Option<u64> {
+        let selection =
+            play_skin_selection_for_session(&self.boot.profile_config.skin, key_mode, session_mode);
+        let trimmed = selection.path.trim();
         self.skin.skin_pipeline.set_pending(SkinKind::Play, false);
         let generation = self.skin.skin_pipeline.bump_generation(SkinKind::Play);
 
@@ -406,7 +452,7 @@ impl WinitApp {
                         error = %format_error_chain(&error),
                         "failed to resolve play skin path; using existing textures"
                     );
-                    return;
+                    return None;
                 }
             };
             (path, trimmed.to_string(), selection.options.clone(), selection.files.clone())
@@ -417,7 +463,7 @@ impl WinitApp {
                 path = %path.display(),
                 "play skin path is not a supported beatoraja skin file; using existing textures"
             );
-            return;
+            return None;
         }
 
         let chart_state = self
@@ -443,10 +489,12 @@ impl WinitApp {
         let request =
             SkinDecodeRequest::new(generation, path, SkinKind::Play, options, files, runtime_state)
                 .with_play_chart_state(chart_state)
+                .with_font_namespace(font_namespace)
                 .with_skin_access(&self.boot.app_paths, &self.boot.profile_config.skin)
                 .reuse_installed_fonts(&self.skin.skin_pipeline);
         spawn_skin_decode(&self.skin.skin_pipeline, request);
         self.skin.skin_pipeline.set_pending(SkinKind::Play, true);
         tracing::info!(?key_mode, path = %path_label, generation, "play skin decode queued");
+        Some(generation)
     }
 }

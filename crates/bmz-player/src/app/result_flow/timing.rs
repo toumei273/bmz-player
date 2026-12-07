@@ -2,6 +2,11 @@ use super::*;
 
 impl WinitApp {
     pub(super) fn leave_result(&mut self) {
+        if self.skin.mix.is_some() {
+            self.shutdown_requested.store(true, Ordering::SeqCst);
+            self.request_redraw();
+            return;
+        }
         if let Some(audio) = &self.result.result_skin_audio {
             audio.stop_all();
         }

@@ -130,11 +130,12 @@ pub struct BeatorajaSkinDecodeRequest<'a> {
 pub fn decode_beatoraja_skin_request(
     request: BeatorajaSkinDecodeRequest<'_>,
 ) -> Result<DecodedSkin> {
-    decode_beatoraja_skin_request_cancellable(request, &|| false)
+    decode_beatoraja_skin_request_cancellable(request, None, &|| false)
 }
 
 pub(crate) fn decode_beatoraja_skin_request_cancellable(
     request: BeatorajaSkinDecodeRequest<'_>,
+    font_namespace: Option<&str>,
     cancelled: &(dyn Fn() -> bool + Sync),
 ) -> Result<DecodedSkin> {
     anyhow::ensure!(!cancelled(), "skin decode cancelled");
@@ -202,7 +203,7 @@ pub(crate) fn decode_beatoraja_skin_request_cancellable(
     // フォント ID は scene 横断的に Renderer のグローバルマップに登録されるので、
     // play / select / result で同じ "0" 等が衝突する。namespace を付与して隔離する。
     // text 定義の font 参照側も同じ namespace を付ける。
-    let font_namespace = kind.font_namespace();
+    let font_namespace = font_namespace.unwrap_or_else(|| kind.font_namespace());
     for text in &mut document.text {
         if !text.font.is_empty() {
             text.font = format!("{}:{}", font_namespace, text.font);
